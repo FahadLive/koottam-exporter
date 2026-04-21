@@ -8,3 +8,10 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Project specific
+photos/
+event_urls.txt
+events.xlsx
+report.tex
+session.json
