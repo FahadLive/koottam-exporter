@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Koottam Events Dashboard</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --ink: #132238;
+      --muted: #5a6b82;
+      --brand: #1479ff;
+      --accent: #00b894;
+      --line: #d9e1ec;
+      --warm: #ff8a3d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 90% 10%, #d7e8ff 0%, transparent 35%),
+        radial-gradient(circle at 20% 90%, #dcfff4 0%, transparent 40%),
+        var(--bg);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 28px 20px 40px; }
+    .hero {
+      background: linear-gradient(110deg, #0f3d7a, #1479ff 60%, #00b894);
+      color: #fff;
+      border-radius: 20px;
+      padding: 26px;
+      box-shadow: 0 10px 35px rgba(20, 121, 255, 0.26);
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 30px; }
+    .hero p { margin: 0; opacity: 0.92; }
+    .cards {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+    .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .value { font-size: 24px; font-weight: 700; margin-top: 6px; }
+    .row { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+    .panel h2 { margin: 0 0 12px; font-size: 18px; }
+    .chart-item { margin-bottom: 10px; }
+    .chart-head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+    .bar { height: 8px; border-radius: 999px; background: #e7eef8; margin-top: 6px; overflow: hidden; }
+    .bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--brand), var(--warm)); }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .toolbar input {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 14px;
+      min-width: 180px;
+      background: #fff;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 9px 7px; vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .thumb { width: 56px; height: 38px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+    .link { color: var(--brand); text-decoration: none; font-weight: 600; }
+    .muted { color: var(--muted); font-size: 12px; }
+    @media (max-width: 900px) {
+      .row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>Koottam Event Dashboard</h1>
+      <p>Section ID: N/A | Loads scraped data from dashboard_data.js</p>
+    </section>
+
+    <section class="cards">
+      <article class="card"><div class="label">Total Events</div><div id="totalEvents" class="value">0</div></article>
+      <article class="card"><div class="label">Total Attendees</div><div id="totalAttendees" class="value">0</div></article>
+      <article class="card"><div class="label">Avg Attendees/Event</div><div id="avgAttendees" class="value">0</div></article>
+      <article class="card"><div class="label">Top Event</div><div id="topEvent" class="value" style="font-size:18px;">N/A</div></article>
+    </section>
+
+    <section class="row">
+      <article class="panel">
+        <h2>Top Attendance</h2>
+        <div id="topAttendance"></div>
+      </article>
+
+      <article class="panel">
+        <h2>Events Table</h2>
+        <div class="toolbar">
+          <input id="searchInput" type="text" placeholder="Search event or location" />
+          <input id="minAttendees" type="number" min="0" value="0" placeholder="Min attendees" />
+        </div>
+        <div style="overflow:auto; max-height:420px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Event</th>
+                <th>Date</th>
+                <th>Location</th>
+                <th>Attendees</th>
+                <th>Banner</th>
+                <th>Link</th>
+              </tr>
+            </thead>
+            <tbody id="eventsBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+    <p class="muted">Tip: run the scraper to refresh the companion data file, then reopen this page.</p>
+  </div>
+
+  <script src="dashboard_data.js"></script>
+  <script>
+    const rows = Array.isArray(window.KOOTTAM_EVENTS) ? window.KOOTTAM_EVENTS : [];
+    const body = document.getElementById('eventsBody');
+    const searchInput = document.getElementById('searchInput');
+    const minInput = document.getElementById('minAttendees');
+    const totalEventsEl = document.getElementById('totalEvents');
+    const totalAttendeesEl = document.getElementById('totalAttendees');
+    const avgAttendeesEl = document.getElementById('avgAttendees');
+    const topEventEl = document.getElementById('topEvent');
+    const topAttendanceEl = document.getElementById('topAttendance');
+
+    function esc(value) {
+      return String(value || '').replace(/[&<>'"]/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+      })[c]);
+    }
+
+    function renderSummary(filtered) {
+      const totalEvents = filtered.length;
+      const totalAttendees = filtered.reduce((sum, row) => sum + (row.attendees || 0), 0);
+      const avgAttendees = totalEvents ? (totalAttendees / totalEvents).toFixed(2) : '0';
+
+      let topEvent = 'N/A';
+      if (totalEvents) {
+        topEvent = filtered.reduce((best, row) => (row.attendees > best.attendees ? row : best), filtered[0]).event;
+      }
+
+      totalEventsEl.textContent = String(totalEvents);
+      totalAttendeesEl.textContent = String(totalAttendees);
+      avgAttendeesEl.textContent = String(avgAttendees);
+      topEventEl.textContent = topEvent;
+    }
+
+    function renderTopAttendance(filtered) {
+      const topRows = [...filtered].sort((a, b) => b.attendees - a.attendees).slice(0, 8);
+      const maxAttendees = topRows.reduce((max, row) => Math.max(max, row.attendees), 0);
+
+      if (!rows.length) {
+        topAttendanceEl.innerHTML = '<div class="muted">No scraped data found. Run the scraper to generate dashboard_data.js.</div>';
+        return;
+      }
+
+      if (!topRows.length) {
+        topAttendanceEl.innerHTML = '<div class="muted">No matching events</div>';
+        return;
+      }
+
+      topAttendanceEl.innerHTML = topRows.map((row) => {
+        const width = maxAttendees ? ((row.attendees / maxAttendees) * 100).toFixed(1) : '0';
+        return `
+          <div class="chart-item">
+            <div class="chart-head"><span>${esc(row.event).slice(0, 40)}</span><strong>${row.attendees}</strong></div>
+            <div class="bar"><span style="width:${width}%"></span></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTable(filtered) {
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="6" class="muted">No scraped data found. Run the scraper to generate dashboard_data.js.</td></tr>';
+        return;
+      }
+
+      if (!filtered.length) {
+        body.innerHTML = '<tr><td colspan="6" class="muted">No matching events</td></tr>';
+        return;
+      }
+
+      body.innerHTML = filtered.map((r) => `
+        <tr>
+          <td><strong>${esc(r.event)}</strong><br><span class="muted">${esc(r.description).slice(0, 80)}</span></td>
+          <td>${esc(r.start)}<br><span class="muted">${esc(r.end)}</span></td>
+          <td>${esc(r.location)}</td>
+          <td><strong>${r.attendees}</strong></td>
+          <td>${r.banner ? `<img class="thumb" src="${esc(r.banner)}" alt="banner" />` : '<span class="muted">No image</span>'}</td>
+          <td><a class="link" href="${esc(r.url)}" target="_blank" rel="noopener">Open</a></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAll() {
+      const q = searchInput.value.trim().toLowerCase();
+      const min = Number(minInput.value || 0);
+      const filtered = rows.filter((r) => {
+        const hay = `${r.event} ${r.location}`.toLowerCase();
+        return hay.includes(q) && r.attendees >= min;
+      });
+
+      renderSummary(filtered);
+      renderTopAttendance(filtered);
+      renderTable(filtered);
+    }
+
+    searchInput.addEventListener('input', renderAll);
+    minInput.addEventListener('input', renderAll);
+    renderAll();
+  </script>
+</body>
+</html>
