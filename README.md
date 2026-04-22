@@ -2,7 +2,7 @@
 
 > Unofficial scraper to export event data from [koottam.tinkerhub.org](https://koottam.tinkerhub.org).
 
-**What it does:** Visits the Koottam events dashboard, scrapes event details (name, dates, location, attendees, ratings, photos) and downloads everything into `events.xlsx` and local folders.
+**What it does:** Visits the Koottam events dashboard, scrapes event details (name, dates, location, attendees, ratings, photos), exports `events.xlsx`, and auto-generates a visual HTML dashboard.
 
 ---
 
@@ -20,6 +20,42 @@ It is intended **only for members of the core team** who have legitimate access 
 
 - **Python 3.12 or later**
 - **Google Chrome** (browser used to extract your session token)
+
+---
+
+## One-Command Run (Recommended)
+
+From the project root, run:
+
+```bash
+python run_all.py
+```
+
+This single command will:
+
+1. Create `.venv` if missing
+2. Install required Python dependencies
+3. Install Playwright Chromium
+4. Ask for your **section ID** in terminal
+5. Run the scraper
+6. Generate an HTML dashboard from scraped data
+7. Open the dashboard automatically in your default browser
+
+If you do not want auto-open behavior, run:
+
+```bash
+python run_all.py --no-open-dashboard
+```
+
+Warning: If you skip dashboard opening for a second time, the browser will be opened automatically and the process will continue.
+
+If you enter a section ID, output files are section-aware:
+
+- `events_<section-id>.xlsx`
+- `event_urls_<section-id>.txt`
+- `dashboard_<section-id>.html`
+- `dashboard_<section-id>_data.js`
+- `photos/<section-id>/...`
 
 ---
 
@@ -108,6 +144,9 @@ Each run will:
 3. Visit each event page and scrape details
 4. Download banners and photos into `photos/<event-name>/`
 5. Export everything to `events.xlsx`
+6. Build a visual dashboard page (`dashboard.html`) plus the companion `dashboard_data.js` file it loads in the browser
+
+With `--section-id`, files become section-specific (`events_<id>.xlsx`, `dashboard_<id>.html`, `event_urls_<id>.txt`).
 
 If a session expires (you see a login page), delete `session.json` and run `python main.py` again to re-enter your token.
 
@@ -118,6 +157,8 @@ If a session expires (you see a login page), delete `session.json` and run `pyth
 | File / Folder    | Description                                                  |
 | ---------------- | ------------------------------------------------------------ |
 | `events.xlsx`    | Spreadsheet with all event data                              |
+| `dashboard.html` | Visual HTML dashboard for explored/scraped events          |
+| `dashboard_data.js` | Companion data file loaded by the dashboard             |
 | `photos/`        | Folder containing downloaded images, organized by event name |
 | `session.json`   | Your saved browser session (keep this private)               |
 | `event_urls.txt` | Cached list of event URLs (skips re-scraping the list)       |
